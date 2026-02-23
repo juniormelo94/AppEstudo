@@ -1,5 +1,4 @@
 ﻿using AppEstudo.Exceptions;
-using AppEstudo.Services;
 using Blazored.LocalStorage;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Controls.Compatibility.Hosting;
@@ -26,10 +25,7 @@ namespace AppEstudo
 
             builder.Services.AddMauiBlazorWebView();
             builder.Services.AddBlazoredLocalStorage();
-            builder.Services.AddSingleton<Carrinho>();
             builder.Services.AddScoped<ExceptionService>();
-            builder.Services.AddSingleton<UsuarioService>();
-
 
             // Registre MainPage como um serviço singleton ou transitório
             builder.Services.AddSingleton<MainPage>();

@@ -1,4 +1,4 @@
-﻿@using AppEstudo.Api.ReinoCompany
+﻿@using AppEstudo.Api.Estudos
 @using AppEstudo.Components.CmpsGerais
 @using AppEstudo.Models.Auth
 @using AppEstudo.Models.Tables
@@ -206,8 +206,8 @@
         {
             _carregando = true;
 
-            var reinoCompany = new ReinoCompany();
-            var response = await reinoCompany.Deslogar(_auth!.token!);
+            var estudos = new Estudos();
+            var response = await estudos.Deslogar(_auth!.token!);
 
             if (response!.status)
             {

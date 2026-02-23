@@ -1,20 +1,16 @@
 ﻿@page "/base"
-@using AppEstudo.Api.ReinoCompany
+@using AppEstudo.Api.Estudos
 @using AppEstudo.Components.CmpsGerais
 @using AppEstudo.Exceptions
 @using AppEstudo.Models.Auth
 @using AppEstudo.Models.Tables
 @using System.Globalization
-@using AppEstudo.Services
 
 @inject IDialogService Dialog
 @inject ExceptionService ExceptionService
 @inject Blazored.LocalStorage.ILocalStorageService LocalStorage
 @inject NavigationManager Nav
 @inject ISnackbar Snack
-@inject UsuarioService UsuarioService
-@inject Carrinho Carrinho
-
 
 @* @if (_carregando)
 {
@@ -37,9 +33,9 @@
                 </MudBadge>
             </MudIconButton> *@
             <MudButton Class="h-100" Color="Color.Inherit" OnClick="(() => Carinho())">
-                <MudBadge Content="_produtosCarinho?.Count()" Overlap="true" Visible="true" Color="Color.Dark" Class="mt-2">
+                @* <MudBadge Content="_produtosCarinho?.Count()" Overlap="true" Visible="true" Color="Color.Dark" Class="mt-2">
                     <MudIcon Icon="@Icons.Material.Filled.LocalGroceryStore" Color="Color.Inherit" />
-                </MudBadge>
+                </MudBadge> *@
             </MudButton>
         </MudAppBar>
         @* Aba do carinho *@
@@ -61,114 +57,22 @@
                                 Total Pedido:
                             </MudText>
                             <MudSpacer />
-                            <MudText Class="@(_produtosCarinho?.FirstOrDefault(w => w.preco_venda_desconto != null) != null ? "fw-bold text-decoration-line-through" : "fw-bold")" Typo="Typo.body1">
+                            @* <MudText Class="@(_produtosCarinho?.FirstOrDefault(w => w.preco_venda_desconto != null) != null ? "fw-bold text-decoration-line-through" : "fw-bold")" Typo="Typo.body1">
                                 @string.Format(new CultureInfo("pt-BR"), "{0:C}", _produtosCarinho?.Sum(w => w.preco_venda_original))
-                            </MudText>
+                            </MudText> *@
                         </div>
-                        @if (_produtosCarinho?.FirstOrDefault(w => w.preco_venda_desconto != null) != null)
-                        {                 
-                            <div class="d-flex">
-                                <MudText Typo="Typo.body1">
-                                    Total Desconto:
-                                </MudText>
-                                <MudSpacer />
-                                <MudText Class="fw-bold" Typo="Typo.body1">
-                                    @string.Format(new CultureInfo("pt-BR"), "{0:C}", CalcularTotalDesconto())
-                                </MudText>
-                            </div>
-                        }
+
                         <div class="d-flex">
                             <MudText Typo="Typo.body1">
                                 Pagamento (Dinheiro ou Pix):
                             </MudText>
                             <MudSpacer />
-                            <MudText Class="fw-bold" Typo="Typo.body1">
+                            @* <MudText Class="fw-bold" Typo="Typo.body1">
                                 @string.Format(new CultureInfo("pt-BR"), "{0:C}", CalcularPagamentoAvista())
-                            </MudText>
+                            </MudText> *@
                         </div>
                     </MudPaper>
 
-                    @if (_produtosCarinho != null)
-                    {
-                        <MudPaper Class="px-4 py-3" Elevation="0">
-                            <MudText Typo="Typo.body1" Class="fw-bold">
-                                @(_produtosCarinho.Count().ToString() + (_produtosCarinho.Count() == 1 ? " Item" : " Itens"))
-                            </MudText>
-                        </MudPaper>
-
-                        @foreach (var item in _produtosCarinho)
-                        {
-                            <MudPaper Class="px-4 py-2 mt-1" Elevation="0">
-                                <MudGrid Spacing="2" Justify="Justify.Center">
-                                    <MudItem xs="2" Class="d-flex align-items-center justify-content-center">
-                                        @if (!string.IsNullOrEmpty(item!.produto!.img_1))
-                                        {
-                                            <MudCardMedia Class="rounded-lg" Image="@($"data:image/png;base64,{item!.produto!.img_1}")" Style="height: 40px; width:40px;" />
-                                        }
-                                    </MudItem>
-                                    <MudItem xs="10">
-                                        <MudGrid Spacing="2" Justify="Justify.Center">
-                                            <MudItem xs="10">
-                                                <MudText Typo="Typo.body2" Class="fw-bold">
-                                                    @item!.produto!.nome.ToUpper()
-                                                </MudText>
-                                            </MudItem>
-                                            <MudItem xs="2" Class="d-flex align-items-center justify-content-lg-center">
-                                                <div>
-                                                    <MudText Typo="Typo.body2" Class="d-flex text-center">
-                                                        @item!.id
-                                                    </MudText>
-                                                </div>
-                                            </MudItem>
-                                        </MudGrid>
-                                        <MudDivider Class="my-1" DividerType="DividerType.Middle" />
-                                        <MudGrid Spacing="2" Justify="Justify.Center">
-                                            <MudItem xs="10">
-                                                <div class="d-flex">
-                                                    <MudText Typo="Typo.body2">
-                                                        Preço:
-                                                    </MudText>
-                                                    <MudSpacer />
-                                                    <MudText Typo="Typo.body2" Class="@(item.preco_venda_desconto != null ? "fw-bold text-decoration-line-through" : "fw-bold")">
-                                                        @string.Format(new CultureInfo("pt-BR"), "{0:C}", item.preco_venda_original)
-                                                    </MudText>
-                                                </div>
-                                                @if (item.preco_venda_desconto != null)
-                                                {
-                                                    <div class="d-flex">
-                                                        <MudText Typo="Typo.body2">
-                                                            Preço Desconto:
-                                                        </MudText>
-                                                        <MudSpacer />
-                                                        <MudText Class="fw-bold" Typo="Typo.body2">
-                                                            @string.Format(new CultureInfo("pt-BR"), "{0:C}", item.preco_venda_desconto)
-                                                        </MudText>
-                                                    </div>
-                                                }
-                                                @if (item.preco_venda_avista != null)
-                                                {
-                                                    <div class="d-flex">
-                                                        <MudText Typo="Typo.body2">
-                                                            Preço à Vista:
-                                                        </MudText>
-                                                        <MudSpacer />
-                                                        <MudText Class="fw-bold" Typo="Typo.body2">
-                                                            @string.Format(new CultureInfo("pt-BR"), "{0:C}", item.preco_venda_avista)
-                                                        </MudText>
-                                                    </div>
-                                                }
-                                            </MudItem>
-                                            <MudItem xs="2" Class="d-flex align-items-center justify-content-center">
-                                                <MudIconButton Icon="@Icons.Material.Filled.RemoveShoppingCart"
-                                                Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small"
-                                                OnClick="(() => AdicionarOuRemoverCarinho(item))" />
-                                            </MudItem>
-                                        </MudGrid>
-                                    </MudItem>
-                                </MudGrid>
-                            </MudPaper>
-                        }
-                    }
                 </div>
             </MudDrawer>
         </MudMainContent>
@@ -180,61 +84,16 @@
             <MudProgressCircular Indeterminate="true" Color="Color.Default" />
         </MudOverlay>
     }
-    @* else if (_nomePagina == "ProdutosInicio")
+    else if (_nomePagina == "ProdutosInicio")
     {
-        <AppEstudo.Components.Pages.Inicio.ProdutosInicioCmp 
-         Auth="_auth" Instalacao="_instalacao" AtualizarCarinho="AtualizarCarinho" />
+        @* <AppEstudo.Components.Pages.Inicio.ProdutosInicioCmp 
+         Auth="_auth" Instalacao="_instalacao" AtualizarCarinho="AtualizarCarinho" /> *@
     }
-    else if (_nomePagina == "ComobosInicio")
+    else if (_nomePagina == "Disicplinas")
     {
-        <AppEstudo.Components.Pages.Inicio.CombosInicioCmp 
-         Auth="_auth" Instalacao="_instalacao" AtualizarCarinho="AtualizarCarinho" />
+        <AppEstudo.Components.Pages.Disciplinas.DisciplinasCmp
+         Auth="_auth" />
     }
-    else if (_nomePagina == "Marcas")
-    {
-        <AppEstudo.Components.Pages.Marcas.MarcasCmp 
-         Auth="_auth" Instalacao="_instalacao" />
-    }
-    else if (_nomePagina == "Produtos")
-    {
-        <AppEstudo.Components.Pages.Produtos.ProdutosCmp 
-         Auth="_auth" Instalacao="_instalacao" />
-    }
-    else if (_nomePagina == "Colaboradores")
-    {
-        <AppEstudo.Components.Pages.Colaboradores.ColaboradoresCmp 
-         Auth="_auth" Instalacao="_instalacao" />
-    }
-    else if (_nomePagina == "Clientes")
-    {
-        <AppEstudo.Components.Pages.Clientes.ClientesCmp 
-         Auth="_auth" Instalacao="_instalacao" />
-    }
-    else if (_nomePagina == "Vendas")
-    {
-        <AppEstudo.Components.Pages.Vendas.VendasCmp 
-         Auth="_auth" Instalacao="_instalacao" AtualizarCarinho="AtualizarCarinho" Carinho="Carinho" />
-    }
-    else if (_nomePagina == "Combos")
-    {
-        <AppEstudo.Components.Pages.Combos.CombosCmp 
-         Auth="_auth" Instalacao="_instalacao" />
-    }
-    else if (_nomePagina == "MaquinasCartao")
-    {
-        <AppEstudo.Components.Pages.MaquinasCartao.MaquinasCartaoCmp 
-        Auth="_auth" Instalacao="_instalacao" />
-    }
-    else if (_nomePagina == "Estoques")
-    {
-        <AppEstudo.Components.Pages.Estoques.EstoquesCmp 
-        Auth="_auth" Instalacao="_instalacao" />
-    }
-    else if (_nomePagina == "TiposUsuarios")
-    {
-        <AppEstudo.Components.Pages.TiposUsuarios.TiposUsuariosCmp 
-        Auth="_auth" Instalacao="_instalacao" />
-    } *@
 
     <MudLayout>
         @* Barra de menu inferior *@
@@ -271,10 +130,10 @@
                 </MudDrawerHeader>
                 <MudDivider />
                 <MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Style="height:100vh;">
-                    <MudNavLink OnClick="@(() => CarregarOpcaoMenu("Marcas"))">
+                    <MudNavLink OnClick="@(() => CarregarOpcaoMenu("Disicplinas"))">
                         <div class="d-flex">
                             <MudIcon Style="margin-bottom: -2px;" Size="Size.Medium" Icon="@Icons.Material.Filled.Discount" Color="Color.Surface" />
-                            <MudText Style="margin-top: -2px;" Color="Color.Surface" Typo="Typo.h5" Class="ml-3">Marcas</MudText>
+                            <MudText Style="margin-top: -2px;" Color="Color.Surface" Typo="Typo.h5" Class="ml-3">Disicplinas</MudText>
                         </div>
                     </MudNavLink>
                     <MudNavLink OnClick="@(() => CarregarOpcaoMenu("Produtos"))">
@@ -341,7 +200,6 @@
 
 @code {
     private Auth? _auth;
-    private List<Estoques>? _produtosCarinho;
     private bool _exibirMenu, _exibirCarinho = false;
     private bool _carregando = true;
     private string _nomePagina = "ProdutosInicio";
@@ -408,63 +266,15 @@
         StateHasChanged();
     }
 
-    private double? CalcularTotalDesconto()
-    {
-        double? totalDesconto = 0.0;
-
-        if (_produtosCarinho != null)
-        {
-            foreach (var item in _produtosCarinho)
-            {
-                if (item.preco_venda_desconto != null)
-                {
-                    totalDesconto += item.preco_venda_desconto;
-                }
-                else
-                {
-                    totalDesconto += item.preco_venda_original;
-                }
-            }
-        }
-
-        return totalDesconto!;
-    }
-
-    private double? CalcularPagamentoAvista()
-    {
-        double? totalAvista = 0.0;
-
-        if (_produtosCarinho != null)
-        {
-            foreach (var item in _produtosCarinho)
-            {
-                if (item.preco_venda_avista != null)
-                {
-                    totalAvista += item.preco_venda_avista;
-                }
-                else if(item.preco_venda_desconto != null)
-                {
-                    totalAvista += item.preco_venda_desconto;
-                }
-                else
-                {
-                    totalAvista += item.preco_venda_original;
-                }
-            }
-        }
-
-        return totalAvista;
-    }
-
     public async Task AtualizarCarinho()
     {
-        _produtosCarinho = await LocalStorage.GetItemAsync<List<Estoques>>("carinho");
-        if (_produtosCarinho == null)
-        {
-            _produtosCarinho = new List<Estoques>();
-            await LocalStorage.SetItemAsync("carinho", _produtosCarinho);
-        }
-        StateHasChanged();
+        // _produtosCarinho = await LocalStorage.GetItemAsync<List<Estoques>>("carinho");
+        // if (_produtosCarinho == null)
+        // {
+        //     _produtosCarinho = new List<Estoques>();
+        //     await LocalStorage.SetItemAsync("carinho", _produtosCarinho);
+        // }
+        // StateHasChanged();
     }
 
     // public async Task AtualizarCarinho()
@@ -479,22 +289,22 @@
     //     StateHasChanged();
     // }
 
-    public async Task AdicionarOuRemoverCarinho(Estoques item)
-    {
-        var itemProduto = _produtosCarinho.FirstOrDefault(w => w.id == item.id);
+    // public async Task AdicionarOuRemoverCarinho(Estoques item)
+    // {
+    //     var itemProduto = _produtosCarinho.FirstOrDefault(w => w.id == item.id);
 
-        if (itemProduto != null)
-        {
-            _produtosCarinho.Remove(itemProduto);
-            await LocalStorage.SetItemAsync("carinho", _produtosCarinho);
-            Snack.Add("Item removido do carinho!", Severity.Success);
-        }
-        else
-        {
-            Snack.Add("Tivemos um problema ao tentar remover item do carinho!", Severity.Success);
-        }
-        await AtualizarCarinho();
-    }
+    //     if (itemProduto != null)
+    //     {
+    //         _produtosCarinho.Remove(itemProduto);
+    //         await LocalStorage.SetItemAsync("carinho", _produtosCarinho);
+    //         Snack.Add("Item removido do carinho!", Severity.Success);
+    //     }
+    //     else
+    //     {
+    //         Snack.Add("Tivemos um problema ao tentar remover item do carinho!", Severity.Success);
+    //     }
+    //     await AtualizarCarinho();
+    // }
 
     // public async Task AdicionarOuRemoverCarinho(Estoques item)
     // {
@@ -519,8 +329,8 @@
         {
             _carregando = true;
 
-            var reinoCompany = new ReinoCompany();
-            var response = await reinoCompany.Deslogar(_auth!.token!);
+            var estudos = new Estudos();
+            var response = await estudos.Deslogar(_auth!.token!);
 
             if (response!.status)
             {

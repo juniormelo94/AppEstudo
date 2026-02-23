@@ -1,6 +1,6 @@
 ﻿@page "/"
 @layout Layout.WhiteLayout
-@using AppEstudo.Api.ReinoCompany
+@using AppEstudo.Api.Estudos
 @using AppEstudo.Components.CmpsGerais
 @using System.ComponentModel.DataAnnotations
 @using AppEstudo.Exceptions
@@ -9,13 +9,11 @@
 @using AppEstudo.Models.Forms
 @using AppEstudo.Models.Resources
 @using AppEstudo.Models.Tables
-@using AppEstudo.Services
 
 @inject ExceptionService ExceptionService
 @inject Blazored.LocalStorage.ILocalStorageService LocalStorage
 @inject NavigationManager Nav
 @inject ISnackbar Snack
-@inject UsuarioService UsuarioService
 
 @if (_carregando)
 {
@@ -126,7 +124,7 @@
             _carregando = true;
             _verificando = true;
 
-            var reinoCompany = new ReinoCompany();
+            var reinoCompany = new Estudos();
             var response = await reinoCompany.Logar(_loginForm);
 
             if (response!.status)

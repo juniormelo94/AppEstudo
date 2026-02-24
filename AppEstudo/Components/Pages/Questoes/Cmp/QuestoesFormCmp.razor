@@ -1,0 +1,383 @@
+﻿@using AppEstudo.Api.Estudos
+@using AppEstudo.Components.CmpsGerais
+@using AppEstudo.Exceptions
+@using AppEstudo.Models.Auth
+@using AppEstudo.Models.Resources
+@using AppEstudo.Models.Tables
+@using System.Reflection
+
+@inject IDialogService Dialog
+@inject ExceptionService ExceptionService
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject ISnackbar Snack
+
+<MudDialog Style="max-height: 70%;">
+    <DialogContent>
+        <EditForm Model="_questaoForm" OnValidSubmit="Salvar" @ref="_questaoFormRef">
+            <DataAnnotationsValidator />
+
+            <MudFocusTrap Disabled="false" DefaultFocus="DefaultFocus.FirstChild">
+                <MudTextField T="string" @bind-Value="_questaoForm.texto" Variant="Variant.Outlined"
+                              Label="Nome*" Disabled="_verificando" Margin="Margin.Dense" Lines="7" />
+                <ValidationMessage For="() => _questaoForm.texto" />
+
+                <MudFileUpload T="IBrowserFile" FilesChanged="@((IBrowserFile file) => { UploadFiles(file, "_carregandoImagemQuestao", "_imgQuestao", "img"); })" Accept="image/*"
+                               Disabled="_verificando">
+                    <ActivatorContent>
+                        <MudButton Variant="Variant.Outlined" Size="Size.Medium" Class="w-100 mt-1"
+                                   StartIcon="@Icons.Material.Filled.FileUpload">
+                            Carregar Imagem
+                        </MudButton>
+                        @if (_carregandoImagemQuestao)
+                        {
+                            <MudProgressLinear Color="Color.Secondary" Rounded="true" Striped="true"
+                                               Size="Size.Medium" Value="100" />
+                        }
+                    </ActivatorContent>
+                </MudFileUpload>
+                <ValidationMessage For="() => _questaoForm.img" />
+                @if (_imgQuestao != null)
+                {
+                    <div class="d-flex">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       OnClick="(() => VisualizarImagem(_imgQuestao.))" Disabled="_verificando" />
+                        <div>
+                            <MudText Class="d-block">
+                                <p class="my-0">
+                                    @if (_imgQuestao.Name.Length > 24)
+                                    {
+                                        @($"{_imgQuestao.Name.Substring(0, 24)}...")
+                                    }
+                                    else
+                                    {
+                                        @_imgQuestao.Name
+                                    }
+                                </p>
+                                <code class="my-0">@_imgQuestao.Size bytes</code>
+                            </MudText>
+                        </div>
+                    </div>
+                }
+                else if (_questaoForm.img != null)
+                {
+                    <div class="d-flex">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       OnClick="(() => VisualizarImagem(_questaoForm.img))" Disabled="_verificando" />
+                        <MudText Class="mt-3">logo-marca.png</MudText>
+                    </div>
+                }
+
+                <MudAutocomplete T="Disciplinas" Label="Disciplina*" Disabled="_verificando"
+                                 Value="@(_listarDisciplinas?.FirstOrDefault(d => d.id == _questaoForm!.disciplinas_id))"
+                                 SearchFunc="@PesquisarInstalacoesMarcas" ToStringFunc="@(d => d.nome)"
+                                 ValueChanged="@((Disciplinas d) => { _questaoForm!.disciplinas_id = d.id; })"
+                                 CloseIcon="@Icons.Material.Filled.Search" AdornmentColor="Color.Default" Variant="Variant.Outlined"
+                                 Strict="false" Margin="Margin.Dense">
+                </MudAutocomplete>
+                <ValidationMessage For="() => _questaoForm.disciplinas_id" />
+
+                <MudSelect @bind-Value="_questaoForm.status" Variant="Variant.Outlined"
+                           Label="Status*" Margin="Margin.Dense" >
+                    <MudSelectItem Value="@("Ativo")" />
+                    <MudSelectItem Value="@("Inativo")" />
+                </MudSelect>
+                <ValidationMessage For="() => _questaoForm.status" />
+            </MudFocusTrap>
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <div class="d-block w-100 px-2">
+            @if (_carregando)
+            {
+                <MudProgressLinear Color="Color.Secondary" Rounded="true" Striped="true"
+                                   Size="Size.Medium" Value="100" Class="mb-2" />
+            }
+            <MudFab Class="w-100" Label="Salvar" Size="Size.Medium"
+                    OnClick="ValidarDadosForm" Disabled="_verificando" />
+            <MudFab Class="w-100 mt-2 mb-5" Label="Fechar" OnClick="(() => _mudDialog!.Cancel())"
+                    Size="Size.Medium" Disabled="_verificando" />
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private MudDialogInstance? _mudDialog { get; set; }
+    [Parameter]
+    public Questoes? _questaoForm { get; set; }
+    private Auth? _auth;
+    private EditForm? _questaoFormRef;
+    private List<Disciplinas>? _listarDisciplinas;
+    private bool _carregando = false;
+    private bool _verificando = false;
+    private string? _pesquisarDisciplina;
+    private IBrowserFile? _imgQuestao;
+    private bool _carregandoImagemQuestao = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _auth = await LocalStorage.GetItemAsync<Auth>("auth");
+
+        if (_questaoForm!.id > 0)
+        {
+            _pesquisarDisciplina = await BuscarDisciplina(_questaoForm!.disciplinas_id);
+        }
+        _listarDisciplinas = await ListarDisciplinas(_pesquisarDisciplina!);
+
+        _carregando = false;
+        _verificando = false;
+        StateHasChanged();
+    }
+
+    private async Task<IEnumerable<Disciplinas>?> PesquisarInstalacoesMarcas(string pesquisar, CancellationToken token)
+    {
+        _pesquisarDisciplina = pesquisar;
+        await Task.Delay(1500);
+
+        if (pesquisar == _pesquisarDisciplina)
+        {
+            _listarDisciplinas = await ListarDisciplinas(pesquisar);
+            return _listarDisciplinas;
+        }
+
+        return _listarDisciplinas;
+    }
+
+    private async Task<List<Disciplinas>?> ListarDisciplinas(string? pesquisar = null)
+    {
+        try
+        {
+            string filtros = $"?por_pagina=20&status=Ativo";
+
+            if (!string.IsNullOrEmpty(pesquisar))
+            {
+                filtros += $"&pesquisar={pesquisar}";
+            }
+
+            var estudos = new Estudos();
+            var response = await estudos.DisciplinasListar(_auth!.token!, filtros);
+
+            List<Disciplinas>? listarDisciplinas = new List<Disciplinas>();
+
+            if (response!.status)
+            {
+                listarDisciplinas = response!.data!;
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(response.message))
+                {
+                    Snack.Add(response.message, Severity.Warning);
+                }
+            }
+
+            return listarDisciplinas;
+        }
+        catch (Exception e)
+        {
+            ExceptionService.HandleAsync(e, "Tivemos um problema ao tentar listar as disciplinas!");
+            return new List<Disciplinas>();
+        }
+    }
+
+    private async Task<string?> BuscarDisciplina(int disciplinaId)
+    {
+        try
+        {
+            var estudos = new Estudos();
+            var response = await estudos.DisciplinasBuscar(_auth!.token!, disciplinaId);
+
+            if (response!.status)
+            {
+                return response!.data!.nome;
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(response.message))
+                {
+                    Snack.Add(response.message, Severity.Warning);
+                }
+            }
+
+            return "";
+        }
+        catch (Exception e)
+        {
+            ExceptionService.HandleAsync(e, "Tivemos um problema ao tentar buscar a disciplina!");
+            return "";
+        }
+    }
+
+    private void SetPropriedadeValor(string nome, object valor)
+    {
+        var prop = GetType().GetField(nome, BindingFlags.Instance | BindingFlags.NonPublic);
+
+        if (prop != null)
+        {
+            prop.SetValue(this, valor);
+        }
+    }
+
+    private async void UploadFiles(
+        IBrowserFile file,
+        string nomePropCarregando,
+        string nomePropArquivo,
+        string nomePropCampo
+    )
+    {
+        try
+        {
+            // _carregandoImagemQuestao = true;
+            SetPropriedadeValor(nomePropCarregando, true);
+
+            // Limite de 100 KB
+            var maxSizeInBytes = 100 * 1024;
+            var targetWidth = 1024;
+            var targetHeight = int.MaxValue;
+
+            while (file.Size > maxSizeInBytes)
+            {
+                // Reduz a largura e a altura proporcionalmente em 10%
+                targetWidth = (int)(targetWidth * 0.9);
+                targetHeight = (int)(targetHeight * 0.9);
+
+                // Garante que as dimensões não sejam reduzidas abaixo de 100 pixels
+                if (targetWidth < 100 || targetHeight < 100)
+                {
+                    Snack.Add("Não foi possível redimensionar a imagem abaixo de 100 KB!", Severity.Warning);
+                    return;
+                }
+
+                file = await file.RequestImageFileAsync(file.ContentType, targetWidth, targetHeight);
+            }
+
+            if (file.Size > maxSizeInBytes)
+            {
+                Snack.Add("Tivemos um problema pois a imagem é maior do que 100 KB!", Severity.Warning);
+                return;
+            }
+
+            // _imgQuestao = file;
+            SetPropriedadeValor(nomePropArquivo, file);
+
+            using var stream = file.OpenReadStream(maxAllowedSize: maxSizeInBytes);
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+            var base64String = Convert.ToBase64String(memoryStream.ToArray());
+            // _questaoForm!.img = base64String;
+            var campoImg = _questaoForm!.GetType().GetField(nomePropCampo);
+            if (campoImg != null)
+            {
+                campoImg.SetValue(this, base64String);
+            }
+
+            // _carregandoImagemQuestao = false;
+            SetPropriedadeValor(nomePropCarregando, false);
+            StateHasChanged();
+        }
+        catch (Exception e)
+        {
+            Snack.Add("Tivemos um problema ao tentar fazer o upload da imagem!", Severity.Warning);
+            // _carregandoImagemQuestao = false;
+            SetPropriedadeValor(nomePropCarregando, false);
+        }
+    }
+
+    private void VisualizarImagem(string imagem)
+    {
+        try
+        {
+            var options = new DialogOptions
+            {
+                MaxWidth = MaxWidth.ExtraExtraLarge,
+                FullWidth = true,
+                CloseButton = true,
+            };
+            var param = new DialogParameters { ["Imagem"] = imagem };
+            Dialog.Show<VisualizarImagem>("Visualizar Imagem", param, options);
+        }
+        catch (Exception e)
+        {
+            Snack.Add("Tivemos um problema ao tentar exibir a imagem!", Severity.Warning);
+        }
+    }
+
+    private async Task ValidarDadosForm()
+    {
+        try
+        {
+            _carregando = true;
+            _verificando = true;
+
+            if (_questaoFormRef!.EditContext!.Validate())
+            {
+                await Salvar();
+            }
+            else
+            {
+                Snack.Add("Por favor, verifique todos os campos!", Severity.Warning);
+                _verificando = false;
+                _carregando = false;
+            }
+        }
+        catch (Exception e)
+        {
+            Snack.Add("Tivemos um problema ao tentar validar dados!", Severity.Warning);
+        }
+    }
+
+    public async Task Salvar()
+    {
+        try
+        {
+            _auth = await LocalStorage.GetItemAsync<Auth>("auth");
+            var estudos = new Estudos();
+            QuestoesResource? response;
+
+            if (_questaoForm!.id > 0)
+            {
+                response = await estudos.QuestoesAtualizar(_auth!.token!, _questaoForm!);
+            }
+            else
+            {
+                response = await estudos.QuestoesCriar(_auth!.token!, _questaoForm!);
+            }
+
+            if (response!.status)
+            {
+                _mudDialog!.Close(DialogResult.Ok<Questoes>(_questaoForm));
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(response.message))
+                {
+                    Snack.Add(response.message, Severity.Warning);
+                }
+
+                if (response.erros != null)
+                {
+                    var erros = response.erros;
+                    foreach (var propriedade in erros.GetType().GetProperties())
+                    {
+                        List<string>? propErros = (List<string>)erros.GetType().GetProperty(propriedade.Name).GetValue(erros, null);
+                        if (propErros != null)
+                        {
+                            foreach (var mensagem in propErros)
+                            {
+                                Snack.Add(mensagem, Severity.Warning);
+                            }
+                        }
+                    }
+                }
+                _verificando = false;
+                _carregando = false;
+            }
+        }
+        catch (Exception e)
+        {
+            ExceptionService.HandleAsync(e, "Tivemos um problema ao tentar salvar!");
+            _verificando = false;
+            _carregando = false;
+        }
+    }
+}

@@ -150,5 +150,42 @@ namespace AppEstudo.Api.Estudos
             return JsonConvert.DeserializeObject<ModelosProvasResource>(responseString);
         }
         #endregion
+
+        #region Questoes
+        public async Task<QuestoesCollection?> QuestoesListar(string token, string? filtros = null)
+        {
+            var request = new Request();
+            string responseString = await request.GetAsync($"{_baseUrl}/api/questoes{filtros}", authorization: $"Bearer {token}");
+            return JsonConvert.DeserializeObject<QuestoesCollection>(responseString);
+        }
+
+        public async Task<QuestoesResource?> QuestoesCriar(string token, Questoes questao)
+        {
+            var request = new Request();
+            string responseString = await request.PostAsync($"{_baseUrl}/api/questoes", authorization: $"Bearer {token}", data: questao);
+            return JsonConvert.DeserializeObject<QuestoesResource>(responseString);
+        }
+
+        public async Task<QuestoesResource?> QuestoesBuscar(string token, int id)
+        {
+            var request = new Request();
+            string responseString = await request.GetAsync($"{_baseUrl}/api/questoes/{id}", authorization: $"Bearer {token}");
+            return JsonConvert.DeserializeObject<QuestoesResource>(responseString);
+        }
+
+        public async Task<QuestoesResource?> QuestoesAtualizar(string token, Questoes questao)
+        {
+            var request = new Request();
+            string responseString = await request.PutAsync($"{_baseUrl}/api/questoes/{questao.id}", authorization: $"Bearer {token}", data: questao);
+            return JsonConvert.DeserializeObject<QuestoesResource>(responseString);
+        }
+
+        public async Task<QuestoesResource?> QuestoesDeletar(string token, Questoes questao)
+        {
+            var request = new Request();
+            string responseString = await request.DeleteAsync($"{_baseUrl}/api/questoes/{questao.id}", authorization: $"Bearer {token}");
+            return JsonConvert.DeserializeObject<QuestoesResource>(responseString);
+        }
+        #endregion
     }
 }

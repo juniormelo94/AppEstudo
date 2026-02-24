@@ -1,0 +1,135 @@
+﻿@using AppEstudo.Api.Estudos
+@using AppEstudo.Components.CmpsGerais
+@using AppEstudo.Exceptions
+@using AppEstudo.Models.Auth
+@using AppEstudo.Models.Resources
+@using AppEstudo.Models.Tables
+
+@inject IDialogService Dialog
+@inject ExceptionService ExceptionService
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject ISnackbar Snack
+
+<MudDialog Style="max-height: 70%;">
+    <DialogContent>
+        <EditForm Model="_modeloProvaForm" OnValidSubmit="Salvar" @ref="_modeloProvaFormRef">
+            <DataAnnotationsValidator />
+
+            <MudFocusTrap Disabled="false" DefaultFocus="DefaultFocus.FirstChild">
+                <MudTextField T="string" @bind-Value="_modeloProvaForm.nome" Variant="Variant.Outlined"
+                              Label="Nome*" Disabled="_verificando" Margin="Margin.Dense" />
+                <ValidationMessage For="() => _modeloProvaForm.nome" />
+
+                <MudSelect @bind-Value="_modeloProvaForm.status" Variant="Variant.Outlined"
+                           Label="Status*" Margin="Margin.Dense" >
+                    <MudSelectItem Value="@("Ativo")" />
+                    <MudSelectItem Value="@("Inativo")" />
+                </MudSelect>
+                <ValidationMessage For="() => _modeloProvaForm.status" />
+            </MudFocusTrap>
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <div class="d-block w-100 px-2">
+            @if (_carregando)
+            {
+                <MudProgressLinear Color="Color.Secondary" Rounded="true" Striped="true"
+                                   Size="Size.Medium" Value="100" Class="mb-2" />
+            }
+            <MudFab Class="w-100" Label="Salvar" Size="Size.Medium"
+                    OnClick="ValidarDadosForm" Disabled="_verificando" />
+            <MudFab Class="w-100 mt-2 mb-5" Label="Fechar" OnClick="(() => _mudDialog!.Cancel())"
+                    Size="Size.Medium" Disabled="_verificando" />
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private MudDialogInstance? _mudDialog { get; set; }
+    [Parameter]
+    public ModelosProvas? _modeloProvaForm { get; set; }
+    private Auth? _auth;
+    private EditForm? _modeloProvaFormRef;
+    private bool _carregando = false;
+    private bool _verificando = false;
+
+    private async Task ValidarDadosForm()
+    {
+        try
+        {
+            _carregando = true;
+            _verificando = true;
+
+            if (_modeloProvaFormRef!.EditContext!.Validate())
+            {
+                await Salvar();
+            }
+            else
+            {
+                Snack.Add("Por favor, verifique todos os campos!", Severity.Warning);
+                _verificando = false;
+                _carregando = false;
+            }
+        }
+        catch (Exception e)
+        {
+            Snack.Add("Tivemos um problema ao tentar validar dados!", Severity.Warning);
+        }
+    }
+
+    public async Task Salvar()
+    {
+        try
+        {
+            _auth = await LocalStorage.GetItemAsync<Auth>("auth");
+            var estudos = new Estudos();
+            ModelosProvasResource? response;
+
+            if (_modeloProvaForm!.id > 0)
+            {
+                response = await estudos.ModelosProvasAtualizar(_auth!.token!, _modeloProvaForm!);
+            }
+            else
+            {
+                response = await estudos.ModelosProvasCriar(_auth!.token!, _modeloProvaForm!);
+            }
+
+            if (response!.status)
+            {
+                _mudDialog!.Close(DialogResult.Ok<ModelosProvas>(_modeloProvaForm));
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(response.message))
+                {
+                    Snack.Add(response.message, Severity.Warning);
+                }
+
+                if (response.erros != null)
+                {
+                    var erros = response.erros;
+                    foreach (var propriedade in erros.GetType().GetProperties())
+                    {
+                        List<string>? propErros = (List<string>)erros.GetType().GetProperty(propriedade.Name).GetValue(erros, null);
+                        if (propErros != null)
+                        {
+                            foreach (var mensagem in propErros)
+                            {
+                                Snack.Add(mensagem, Severity.Warning);
+                            }
+                        }
+                    }
+                }
+                _verificando = false;
+                _carregando = false;
+            }
+        }
+        catch (Exception e)
+        {
+            ExceptionService.HandleAsync(e, "Tivemos um problema ao tentar salvar!");
+            _verificando = false;
+            _carregando = false;
+        }
+    }
+}

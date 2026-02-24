@@ -91,8 +91,13 @@
     }
     else if (_nomePagina == "Disicplinas")
     {
-        <AppEstudo.Components.Pages.Disciplinas.DisciplinasCmp
-         Auth="_auth" />
+        <AppEstudo.Components.Pages.Disciplinas.DisciplinasCmp 
+        Auth="_auth" />
+    }
+    else if (_nomePagina == "ModelosProvas")
+    {
+        <AppEstudo.Components.Pages.ModelosProvas.ModelosProvasCmp 
+        Auth="_auth" />
     }
 
     <MudLayout>
@@ -136,10 +141,10 @@
                             <MudText Style="margin-top: -2px;" Color="Color.Surface" Typo="Typo.h5" Class="ml-3">Disicplinas</MudText>
                         </div>
                     </MudNavLink>
-                    <MudNavLink OnClick="@(() => CarregarOpcaoMenu("Produtos"))">
+                    <MudNavLink OnClick="@(() => CarregarOpcaoMenu("ModelosProvas"))">
                         <div class="d-flex">
                             <MudIcon Style="margin-bottom: -2px;" Size="Size.Medium" Icon="@Icons.Material.Filled.ShoppingBag" Color="Color.Surface" />
-                            <MudText Style="margin-top: -2px;" Color="Color.Surface" Typo="Typo.h5" Class="ml-3">Produtos</MudText>
+                            <MudText Style="margin-top: -2px;" Color="Color.Surface" Typo="Typo.h5" Class="ml-3">Modelos de Provas</MudText>
                         </div>
                     </MudNavLink>
                     <MudNavLink OnClick="@(() => CarregarOpcaoMenu("Colaboradores"))">

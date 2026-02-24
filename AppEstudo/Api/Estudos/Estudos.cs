@@ -113,5 +113,42 @@ namespace AppEstudo.Api.Estudos
             return JsonConvert.DeserializeObject<DisciplinasResource>(responseString);
         }
         #endregion
+
+        #region Modelos Provas
+        public async Task<ModelosProvasCollection?> ModelosProvasListar(string token, string? filtros = null)
+        {
+            var request = new Request();
+            string responseString = await request.GetAsync($"{_baseUrl}/api/modelosprovas{filtros}", authorization: $"Bearer {token}");
+            return JsonConvert.DeserializeObject<ModelosProvasCollection>(responseString);
+        }
+
+        public async Task<ModelosProvasResource?> ModelosProvasCriar(string token, ModelosProvas modeloProva)
+        {
+            var request = new Request();
+            string responseString = await request.PostAsync($"{_baseUrl}/api/modelosprovas", authorization: $"Bearer {token}", data: modeloProva);
+            return JsonConvert.DeserializeObject<ModelosProvasResource>(responseString);
+        }
+
+        public async Task<ModelosProvasResource?> ModelosProvasBuscar(string token, int id)
+        {
+            var request = new Request();
+            string responseString = await request.GetAsync($"{_baseUrl}/api/modelosprovas/{id}", authorization: $"Bearer {token}");
+            return JsonConvert.DeserializeObject<ModelosProvasResource>(responseString);
+        }
+
+        public async Task<ModelosProvasResource?> ModelosProvasAtualizar(string token, ModelosProvas modeloProva)
+        {
+            var request = new Request();
+            string responseString = await request.PutAsync($"{_baseUrl}/api/modelosprovas/{modeloProva.id}", authorization: $"Bearer {token}", data: modeloProva);
+            return JsonConvert.DeserializeObject<ModelosProvasResource>(responseString);
+        }
+
+        public async Task<ModelosProvasResource?> ModelosProvasDeletar(string token, ModelosProvas modeloProva)
+        {
+            var request = new Request();
+            string responseString = await request.DeleteAsync($"{_baseUrl}/api/modelosprovas/{modeloProva.id}", authorization: $"Bearer {token}");
+            return JsonConvert.DeserializeObject<ModelosProvasResource>(responseString);
+        }
+        #endregion
     }
 }

@@ -58,11 +58,17 @@
 
     <ItemGroup>
       <AndroidResource Remove="Components\Pages\CmpsPages\**" />
+      <AndroidResource Remove="Components\Pages\Estoques\**" />
       <Compile Remove="Components\Pages\CmpsPages\**" />
+      <Compile Remove="Components\Pages\Estoques\**" />
       <Content Remove="Components\Pages\CmpsPages\**" />
+      <Content Remove="Components\Pages\Estoques\**" />
       <EmbeddedResource Remove="Components\Pages\CmpsPages\**" />
+      <EmbeddedResource Remove="Components\Pages\Estoques\**" />
       <MauiXaml Remove="Components\Pages\CmpsPages\**" />
+      <MauiXaml Remove="Components\Pages\Estoques\**" />
       <None Remove="Components\Pages\CmpsPages\**" />
+      <None Remove="Components\Pages\Estoques\**" />
     </ItemGroup>
 
     <ItemGroup>
@@ -91,10 +97,6 @@
         <PackageReference Include="ZKWeb.System.Drawing" Version="4.0.1" />
         <PackageReference Include="ZXing.Net.Maui" Version="0.4.0" />
         <PackageReference Include="ZXing.Net.Maui.Controls" Version="0.4.0" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <Folder Include="Components\Pages\Estoques\Cmp\" />
     </ItemGroup>
 
     <ItemGroup>

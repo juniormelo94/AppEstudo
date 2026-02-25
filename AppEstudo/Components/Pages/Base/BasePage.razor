@@ -99,6 +99,10 @@
         <AppEstudo.Components.Pages.ModelosProvas.ModelosProvasCmp 
         Auth="_auth" />
     }
+    else if (_nomePagina == "Questoes")
+    {
+        <AppEstudo.Components.Pages.Questoes.QuestoesCmp Auth="_auth" />
+    }
 
     <MudLayout>
         @* Barra de menu inferior *@
@@ -147,10 +151,10 @@
                             <MudText Style="margin-top: -2px;" Color="Color.Surface" Typo="Typo.h5" Class="ml-3">Modelos de Provas</MudText>
                         </div>
                     </MudNavLink>
-                    <MudNavLink OnClick="@(() => CarregarOpcaoMenu("Colaboradores"))">
+                    <MudNavLink OnClick="@(() => CarregarOpcaoMenu("Questoes"))">
                         <div class="d-flex">
                             <MudIcon Style="margin-bottom: -2px;" Size="Size.Medium" Icon="@Icons.Material.Filled.Badge" Color="Color.Surface" />
-                            <MudText Style="margin-top: -2px;" Color="Color.Surface" Typo="Typo.h5" Class="ml-3">Colaboradores</MudText>
+                            <MudText Style="margin-top: -2px;" Color="Color.Surface" Typo="Typo.h5" Class="ml-3">Questões</MudText>
                         </div>
                     </MudNavLink>
                     <MudNavLink OnClick="@(() => CarregarOpcaoMenu("Clientes"))">

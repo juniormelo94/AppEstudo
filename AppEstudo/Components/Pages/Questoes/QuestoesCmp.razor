@@ -108,7 +108,7 @@
         }
         while (Auth == null);
 
-        await ListarDisciplinas();
+        await ListarQuestoes();
     }
 
     private async Task Pesquisar(string pesquisar)
@@ -209,13 +209,13 @@
                 CloseButton = true,
                 Position = DialogPosition.TopCenter
             };
-            var param = new DialogParameters { ["_disciplinaForm"] = new Disciplinas() };
+            var param = new DialogParameters { ["_questaoForm"] = new Questoes() };
             var dialog = Dialog.Show<QuestoesFormCmp>("Adicionar Questão", param, options);
             var result = await dialog.Result;
             if (!result.Canceled)
             {
                 Snack.Add("Questão criada com sucesso!", Severity.Success);
-                await LimparEListarDisciplinas(_paginaPaginacao);
+                await LimparEListarQuestoes(_paginaPaginacao);
             }
         }
         catch (Exception e)
@@ -259,7 +259,7 @@
         }
     }
 
-    public async Task DeletarQuestao(Disciplinas questao)
+    public async Task DeletarQuestao(Questoes questao)
     {
         try
         {
@@ -274,7 +274,7 @@
             {
                 _carregando = true;
                 var estudos = new Estudos();
-                var response = await estudos.DisciplinasDeletar(Auth!.token!, questao);
+                var response = await estudos.QuestoesDeletar(Auth!.token!, questao);
 
                 if (response!.status)
                 {

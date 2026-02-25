@@ -18,7 +18,7 @@
 
             <MudFocusTrap Disabled="false" DefaultFocus="DefaultFocus.FirstChild">
                 <MudTextField T="string" @bind-Value="_questaoForm.texto" Variant="Variant.Outlined"
-                              Label="Nome*" Disabled="_verificando" Margin="Margin.Dense" Lines="7" />
+                              Label="Texto" Disabled="_verificando" Margin="Margin.Dense" Lines="7" />
                 <ValidationMessage For="() => _questaoForm.texto" />
 
                 <MudFileUpload T="IBrowserFile" FilesChanged="@((IBrowserFile file) => { UploadFiles(file, "_carregandoImagemQuestao", "_imgQuestao", "img"); })" Accept="image/*"
@@ -40,7 +40,7 @@
                 {
                     <div class="d-flex">
                         <MudIconButton Icon="@Icons.Material.Filled.Visibility"
-                                       OnClick="(() => VisualizarImagem(_imgQuestao.))" Disabled="_verificando" />
+                                       OnClick="(() => VisualizarImagem(_questaoForm.img))" Disabled="_verificando" />
                         <div>
                             <MudText Class="d-block">
                                 <p class="my-0">
@@ -69,7 +69,7 @@
 
                 <MudAutocomplete T="Disciplinas" Label="Disciplina*" Disabled="_verificando"
                                  Value="@(_listarDisciplinas?.FirstOrDefault(d => d.id == _questaoForm!.disciplinas_id))"
-                                 SearchFunc="@PesquisarInstalacoesMarcas" ToStringFunc="@(d => d.nome)"
+                                 SearchFunc="@PesquisarDisciplinas" ToStringFunc="@(d => d?.nome)"
                                  ValueChanged="@((Disciplinas d) => { _questaoForm!.disciplinas_id = d.id; })"
                                  CloseIcon="@Icons.Material.Filled.Search" AdornmentColor="Color.Default" Variant="Variant.Outlined"
                                  Strict="false" Margin="Margin.Dense">
@@ -108,9 +108,9 @@
     private Auth? _auth;
     private EditForm? _questaoFormRef;
     private List<Disciplinas>? _listarDisciplinas;
+    private string? _pesquisarDisciplina;
     private bool _carregando = false;
     private bool _verificando = false;
-    private string? _pesquisarDisciplina;
     private IBrowserFile? _imgQuestao;
     private bool _carregandoImagemQuestao = false;
 
@@ -129,7 +129,7 @@
         StateHasChanged();
     }
 
-    private async Task<IEnumerable<Disciplinas>?> PesquisarInstalacoesMarcas(string pesquisar, CancellationToken token)
+    private async Task<IEnumerable<Disciplinas>?> PesquisarDisciplinas(string pesquisar, CancellationToken token)
     {
         _pesquisarDisciplina = pesquisar;
         await Task.Delay(1500);
@@ -227,7 +227,6 @@
     {
         try
         {
-            // _carregandoImagemQuestao = true;
             SetPropriedadeValor(nomePropCarregando, true);
 
             // Limite de 100 KB
@@ -257,28 +256,27 @@
                 return;
             }
 
-            // _imgQuestao = file;
             SetPropriedadeValor(nomePropArquivo, file);
 
             using var stream = file.OpenReadStream(maxAllowedSize: maxSizeInBytes);
             using var memoryStream = new MemoryStream();
             await stream.CopyToAsync(memoryStream);
             var base64String = Convert.ToBase64String(memoryStream.ToArray());
-            // _questaoForm!.img = base64String;
-            var campoImg = _questaoForm!.GetType().GetField(nomePropCampo);
-            if (campoImg != null)
+
+            var propImg = _questaoForm!.GetType().GetProperty(nomePropCampo,
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+
+            if (propImg != null && propImg.CanWrite)
             {
-                campoImg.SetValue(this, base64String);
+                propImg.SetValue(_questaoForm, base64String);
             }
 
-            // _carregandoImagemQuestao = false;
             SetPropriedadeValor(nomePropCarregando, false);
             StateHasChanged();
         }
         catch (Exception e)
         {
             Snack.Add("Tivemos um problema ao tentar fazer o upload da imagem!", Severity.Warning);
-            // _carregandoImagemQuestao = false;
             SetPropriedadeValor(nomePropCarregando, false);
         }
     }

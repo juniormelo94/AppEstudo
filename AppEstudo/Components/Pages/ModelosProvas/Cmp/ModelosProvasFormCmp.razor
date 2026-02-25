@@ -26,6 +26,37 @@
                     <MudSelectItem Value="@("Inativo")" />
                 </MudSelect>
                 <ValidationMessage For="() => _modeloProvaForm.status" />
+
+                <MudText Class="my-3" Typo="Typo.h6" Align="Align.Center">Disciplinas</MudText>
+
+                @if(_modeloProvaForm.modelos_provas_disciplinas != null)
+                {
+                    @foreach (var modelo_prova_disciplina in _modeloProvaForm.modelos_provas_disciplinas)
+                    {
+                        <MudDivider Class="my-3" />
+
+                        <MudAutocomplete T="Disciplinas" Label="Disciplina*" Disabled="_verificando"
+                                         Value="@(_listarDisciplinas?.FirstOrDefault(d => d.id == modelo_prova_disciplina!.disciplinas_id))"
+                                         SearchFunc="@PesquisarDisciplinas" ToStringFunc="@(d => d?.nome)"
+                                         ValueChanged="@((Disciplinas d) => { modelo_prova_disciplina!.disciplinas_id = d.id; })"
+                                         CloseIcon="@Icons.Material.Filled.Search" AdornmentColor="Color.Default" Variant="Variant.Outlined"
+                                         Strict="false" Margin="Margin.Dense">
+                        </MudAutocomplete>
+                        <ValidationMessage For="() => modelo_prova_disciplina.disciplinas_id" />
+
+                        <MudTextField T="int" @bind-Value="modelo_prova_disciplina.qtd_questoes" Variant="Variant.Outlined"
+                                      Label="Quantidade Questões*" Disabled="_verificando" Margin="Margin.Dense" />
+                        <ValidationMessage For="() => modelo_prova_disciplina.qtd_questoes" />
+
+                        <MudSelect @bind-Value="modelo_prova_disciplina.status" Variant="Variant.Outlined"
+                                   Label="Status*" Margin="Margin.Dense">
+                            <MudSelectItem Value="@("Ativo")" />
+                            <MudSelectItem Value="@("Inativo")" />
+                        </MudSelect>
+                        <ValidationMessage For="() => modelo_prova_disciplina.status" />
+                    }
+                }
+
             </MudFocusTrap>
         </EditForm>
     </DialogContent>
@@ -51,8 +82,69 @@
     public ModelosProvas? _modeloProvaForm { get; set; }
     private Auth? _auth;
     private EditForm? _modeloProvaFormRef;
+    private List<Disciplinas>? _listarDisciplinas;
     private bool _carregando = false;
     private bool _verificando = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _auth = await LocalStorage.GetItemAsync<Auth>("auth");
+
+        _listarDisciplinas = await ListarDisciplinas();
+
+        _carregando = false;
+        _verificando = false;
+        StateHasChanged();
+    }
+
+    private async Task<IEnumerable<Disciplinas>?> PesquisarDisciplinas(string pesquisar, CancellationToken token)
+    {
+        if (string.IsNullOrEmpty(pesquisar))
+        {
+            return _listarDisciplinas?.OrderBy(o => o.nome);
+        }
+
+
+        return _listarDisciplinas?.Where(w => w.nome.Contains(pesquisar, StringComparison.OrdinalIgnoreCase))
+                                 .OrderBy(o => o.nome);
+    }
+
+    private async Task<List<Disciplinas>?> ListarDisciplinas(string? pesquisar = null)
+    {
+        try
+        {
+            string filtros = $"?status=Ativo";
+
+            if (!string.IsNullOrEmpty(pesquisar))
+            {
+                filtros += $"&pesquisar={pesquisar}";
+            }
+
+            var estudos = new Estudos();
+            var response = await estudos.DisciplinasListar(_auth!.token!, filtros);
+
+            List<Disciplinas>? listarDisciplinas = new List<Disciplinas>();
+
+            if (response!.status)
+            {
+                listarDisciplinas = response!.data!;
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(response.message))
+                {
+                    Snack.Add(response.message, Severity.Warning);
+                }
+            }
+
+            return listarDisciplinas;
+        }
+        catch (Exception e)
+        {
+            ExceptionService.HandleAsync(e, "Tivemos um problema ao tentar listar as disciplinas!");
+            return new List<Disciplinas>();
+        }
+    }
 
     private async Task ValidarDadosForm()
     {

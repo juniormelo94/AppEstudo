@@ -12,7 +12,9 @@ namespace AppEstudo.Models.Resources
     {
         public bool status { get; set; }
         public string? message { get; set; }
-        public ModelosProvasErros? erros { get; set; }
+        public Dictionary<string, List<string>>? erros { get; set; }
+
+        //public ModelosProvasErros? erros { get; set; }
         public ModelosProvas? data { get; set; }
     }
 
@@ -20,6 +22,18 @@ namespace AppEstudo.Models.Resources
     {
         public List<string>? id { get; set; }
         public List<string>? nome { get; set; }
+        public List<string>? status { get; set; }
+        public List<string>? created_at { get; set; }
+        public List<string>? updated_at { get; set; }
+        public List<ModelosProvasDisciplinasErros>? modelos_provas_disciplinas { get; set; }
+    }
+
+    public class ModelosProvasDisciplinasErros
+    {
+        public List<string>? id { get; set; }
+        public List<string>? modelos_provas_id { get; set; }
+        public List<string>? disciplinas_id { get; set; }
+        public List<string>? qtd_questoes { get; set; }
         public List<string>? status { get; set; }
         public List<string>? created_at { get; set; }
         public List<string>? updated_at { get; set; }

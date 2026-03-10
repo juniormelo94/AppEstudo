@@ -12,27 +12,40 @@
 
 <MudDialog Style="max-height: 70%;">
     <DialogContent>
-        <EditForm Model="_modeloProvaForm" OnValidSubmit="Salvar" @ref="_modeloProvaFormRef">
+        <EditForm EditContext="_editContext">
             <DataAnnotationsValidator />
 
             <MudFocusTrap Disabled="false" DefaultFocus="DefaultFocus.FirstChild">
-                <MudTextField T="string" @bind-Value="_modeloProvaForm.nome" Variant="Variant.Outlined"
+                <MudTextField T="string" @bind-Value="_modelForm.nome" Variant="Variant.Outlined"
                               Label="Nome*" Disabled="_verificando" Margin="Margin.Dense" />
-                <ValidationMessage For="() => _modeloProvaForm.nome" />
+                <ValidationMessage For="() => _modelForm.nome" />
 
-                <MudSelect @bind-Value="_modeloProvaForm.status" Variant="Variant.Outlined"
+                <MudSelect @bind-Value="_modelForm.status" Variant="Variant.Outlined"
                            Label="Status*" Margin="Margin.Dense" >
                     <MudSelectItem Value="@("Ativo")" />
                     <MudSelectItem Value="@("Inativo")" />
                 </MudSelect>
-                <ValidationMessage For="() => _modeloProvaForm.status" />
+                <ValidationMessage For="() => _modelForm.status"  />
 
-                <MudText Class="my-3" Typo="Typo.h6" Align="Align.Center">Disciplinas</MudText>
+                <MudGrid Justify="Justify.Center" Class="my-3">
+                    <MudItem xs="4">
+                        <MudIconButton Icon="@Icons.Material.Filled.Add" OnClick="CriarModeloProvaDisciplina"
+                                       Color="Color.Dark" Size="Size.Medium" />
+                    </MudItem>
+                    <MudItem xs="4">
+                        <MudText Class="my-3" Typo="Typo.h6" Align="Align.Center">Disciplinas</MudText>
+                    </MudItem>
+                    <MudItem xs="4">
 
-                @if(_modeloProvaForm.modelos_provas_disciplinas != null)
+                    </MudItem>
+                </MudGrid>
+
+                @if (_modelForm.modelos_provas_disciplinas != null)
                 {
-                    @foreach (var modelo_prova_disciplina in _modeloProvaForm.modelos_provas_disciplinas)
+                    @foreach (var (index, value) in _modelForm.modelos_provas_disciplinas.Select((value, index) => (index, value)))
                     {
+                        var modelo_prova_disciplina = _modelForm.modelos_provas_disciplinas[index];
+
                         <MudDivider Class="my-3" />
 
                         <MudAutocomplete T="Disciplinas" Label="Disciplina*" Disabled="_verificando"
@@ -48,12 +61,20 @@
                                       Label="Quantidade Questões*" Disabled="_verificando" Margin="Margin.Dense" />
                         <ValidationMessage For="() => modelo_prova_disciplina.qtd_questoes" />
 
-                        <MudSelect @bind-Value="modelo_prova_disciplina.status" Variant="Variant.Outlined"
-                                   Label="Status*" Margin="Margin.Dense">
-                            <MudSelectItem Value="@("Ativo")" />
-                            <MudSelectItem Value="@("Inativo")" />
-                        </MudSelect>
-                        <ValidationMessage For="() => modelo_prova_disciplina.status" />
+                        <MudGrid Justify="Justify.Center">
+                            <MudItem xs="9">
+                                <MudSelect @bind-Value="modelo_prova_disciplina.status" Variant="Variant.Outlined"
+                                           Label="Status*" Margin="Margin.Dense">
+                                    <MudSelectItem Value="@("Ativo")" />
+                                    <MudSelectItem Value="@("Inativo")" />
+                                </MudSelect>
+                                <ValidationMessage For="() => modelo_prova_disciplina.status" />
+                            </MudItem>
+                            <MudItem xs="3">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="(() => { _modelForm.modelos_provas_disciplinas.Remove(modelo_prova_disciplina); StateHasChanged(); })"
+                                               Color="Color.Dark" Size="Size.Medium" />
+                            </MudItem>
+                        </MudGrid>
                     }
                 }
 
@@ -79,15 +100,20 @@
     [CascadingParameter]
     private MudDialogInstance? _mudDialog { get; set; }
     [Parameter]
-    public ModelosProvas? _modeloProvaForm { get; set; }
+    public ModelosProvas? _modelForm { get; set; }
     private Auth? _auth;
-    private EditForm? _modeloProvaFormRef;
+    private EditContext _editContext;
+    private ValidationMessageStore _messageStore;
     private List<Disciplinas>? _listarDisciplinas;
     private bool _carregando = false;
     private bool _verificando = false;
 
     protected override async Task OnInitializedAsync()
     {
+        _editContext = new EditContext(_modelForm!);
+        _messageStore = new ValidationMessageStore(_editContext);
+
+
         _auth = await LocalStorage.GetItemAsync<Auth>("auth");
 
         _listarDisciplinas = await ListarDisciplinas();
@@ -146,6 +172,24 @@
         }
     }
 
+    public void CriarModeloProvaDisciplina()
+    {
+        try
+        {
+            var modeloProvaDisciplina = new ModelosProvasDisciplinas()
+            {
+                 qtd_questoes = 1,
+                 status = "Ativo"
+            };
+            _modelForm.modelos_provas_disciplinas.Add(modeloProvaDisciplina);
+            StateHasChanged();
+        }
+        catch (Exception e)
+        {
+            Snack.Add("Tivemos um problema ao tentar adicionar uma nova disciplina no modelo de prova!", Severity.Warning);
+        }
+    }
+
     private async Task ValidarDadosForm()
     {
         try
@@ -153,7 +197,9 @@
             _carregando = true;
             _verificando = true;
 
-            if (_modeloProvaFormRef!.EditContext!.Validate())
+            _messageStore.Clear();
+
+            if (_editContext!.Validate())
             {
                 await Salvar();
             }
@@ -170,6 +216,50 @@
         }
     }
 
+    private void AplicarErrosApi(Dictionary<string, List<string>> erros)
+    {
+        _messageStore.Clear();
+
+        foreach (var erro in erros)
+        {
+            var caminho = erro.Key;
+            var mensagens = erro.Value;
+
+            var partes = caminho.Split('.');
+            object objetoAtual = _modelForm!;
+
+            for (int i = 0; i < partes.Length - 1; i++)
+            {
+                var parte = partes[i];
+
+                // Se for índice numérico (lista)
+                if (int.TryParse(parte, out int index))
+                {
+                    if (objetoAtual is System.Collections.IList lista && lista.Count > index)
+                    {
+                        objetoAtual = lista[index]!;
+                    }
+                }
+                else
+                {
+                    var propInfo = objetoAtual.GetType().GetProperty(parte);
+                    if (propInfo != null)
+                    {
+                        objetoAtual = propInfo.GetValue(objetoAtual)!;
+                    }
+                }
+            }
+
+            // Última parte é a propriedade final
+            var nomePropriedade = partes.Last();
+
+            var fieldIdentifier = new FieldIdentifier(objetoAtual, nomePropriedade);
+            _messageStore.Add(fieldIdentifier, mensagens);
+        }
+
+        _editContext.NotifyValidationStateChanged();
+    }
+
     public async Task Salvar()
     {
         try
@@ -178,18 +268,18 @@
             var estudos = new Estudos();
             ModelosProvasResource? response;
 
-            if (_modeloProvaForm!.id > 0)
+            if (_modelForm!.id > 0)
             {
-                response = await estudos.ModelosProvasAtualizar(_auth!.token!, _modeloProvaForm!);
+                response = await estudos.ModelosProvasAtualizar(_auth!.token!, _modelForm!);
             }
             else
             {
-                response = await estudos.ModelosProvasCriar(_auth!.token!, _modeloProvaForm!);
+                response = await estudos.ModelosProvasCriar(_auth!.token!, _modelForm!);
             }
 
             if (response!.status)
             {
-                _mudDialog!.Close(DialogResult.Ok<ModelosProvas>(_modeloProvaForm));
+                _mudDialog!.Close(DialogResult.Ok<ModelosProvas>(_modelForm));
             }
             else
             {
@@ -200,19 +290,10 @@
 
                 if (response.erros != null)
                 {
-                    var erros = response.erros;
-                    foreach (var propriedade in erros.GetType().GetProperties())
-                    {
-                        List<string>? propErros = (List<string>)erros.GetType().GetProperty(propriedade.Name).GetValue(erros, null);
-                        if (propErros != null)
-                        {
-                            foreach (var mensagem in propErros)
-                            {
-                                Snack.Add(mensagem, Severity.Warning);
-                            }
-                        }
-                    }
+                    AplicarErrosApi(response.erros);
+                    Snack.Add("Por favor, verifique todos os campos!", Severity.Warning);
                 }
+
                 _verificando = false;
                 _carregando = false;
             }

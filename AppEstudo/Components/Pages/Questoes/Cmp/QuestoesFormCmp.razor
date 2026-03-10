@@ -11,77 +11,117 @@
 @inject Blazored.LocalStorage.ILocalStorageService LocalStorage
 @inject ISnackbar Snack
 
+
+
 <MudDialog Style="max-height: 70%;">
     <DialogContent>
-        <EditForm Model="_questaoForm" OnValidSubmit="Salvar" @ref="_questaoFormRef">
+        <EditForm EditContext="_editContext">
             <DataAnnotationsValidator />
 
             <MudFocusTrap Disabled="false" DefaultFocus="DefaultFocus.FirstChild">
-                <MudTextField T="string" @bind-Value="_questaoForm.texto" Variant="Variant.Outlined"
+                <MudTextField T="string" @bind-Value="_modelForm.texto" Variant="Variant.Outlined"
                               Label="Texto" Disabled="_verificando" Margin="Margin.Dense" Lines="7" />
-                <ValidationMessage For="() => _questaoForm.texto" />
+                <ValidationMessage For="() => _modelForm.texto" />
 
-                <MudFileUpload T="IBrowserFile" FilesChanged="@((IBrowserFile file) => { UploadFiles(file, "_carregandoImagemQuestao", "_imgQuestao", "img"); })" Accept="image/*"
+                <MudFileUpload T="IBrowserFile" FilesChanged="@((IBrowserFile file) => { UploadFiles(file, "img"); })" Accept="image/*"
                                Disabled="_verificando">
                     <ActivatorContent>
                         <MudButton Variant="Variant.Outlined" Size="Size.Medium" Class="w-100 mt-1"
                                    StartIcon="@Icons.Material.Filled.FileUpload">
                             Carregar Imagem
                         </MudButton>
-                        @if (_carregandoImagemQuestao)
-                        {
-                            <MudProgressLinear Color="Color.Secondary" Rounded="true" Striped="true"
-                                               Size="Size.Medium" Value="100" />
-                        }
                     </ActivatorContent>
                 </MudFileUpload>
-                <ValidationMessage For="() => _questaoForm.img" />
-                @if (_imgQuestao != null)
+                <ValidationMessage For="() => _modelForm.img" />
+                @if (_modelForm.img != null)
                 {
                     <div class="d-flex">
                         <MudIconButton Icon="@Icons.Material.Filled.Visibility"
-                                       OnClick="(() => VisualizarImagem(_questaoForm.img))" Disabled="_verificando" />
-                        <div>
-                            <MudText Class="d-block">
-                                <p class="my-0">
-                                    @if (_imgQuestao.Name.Length > 24)
-                                    {
-                                        @($"{_imgQuestao.Name.Substring(0, 24)}...")
-                                    }
-                                    else
-                                    {
-                                        @_imgQuestao.Name
-                                    }
-                                </p>
-                                <code class="my-0">@_imgQuestao.Size bytes</code>
-                            </MudText>
-                        </div>
-                    </div>
-                }
-                else if (_questaoForm.img != null)
-                {
-                    <div class="d-flex">
-                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
-                                       OnClick="(() => VisualizarImagem(_questaoForm.img))" Disabled="_verificando" />
-                        <MudText Class="mt-3">logo-marca.png</MudText>
+                                       OnClick="(() => VisualizarImagem(_modelForm.img))" Disabled="_verificando" />
+                        <MudText Class="mt-3">imagem.png</MudText>
                     </div>
                 }
 
                 <MudAutocomplete T="Disciplinas" Label="Disciplina*" Disabled="_verificando"
-                                 Value="@(_listarDisciplinas?.FirstOrDefault(d => d.id == _questaoForm!.disciplinas_id))"
+                                 Value="@(_listarDisciplinas?.FirstOrDefault(d => d.id == _modelForm!.disciplinas_id))"
                                  SearchFunc="@PesquisarDisciplinas" ToStringFunc="@(d => d?.nome)"
-                                 ValueChanged="@((Disciplinas d) => { _questaoForm!.disciplinas_id = d.id; })"
+                                 ValueChanged="@((Disciplinas d) => { _modelForm!.disciplinas_id = d.id; })"
                                  CloseIcon="@Icons.Material.Filled.Search" AdornmentColor="Color.Default" Variant="Variant.Outlined"
                                  Strict="false" Margin="Margin.Dense">
                 </MudAutocomplete>
-                <ValidationMessage For="() => _questaoForm.disciplinas_id" />
+                <ValidationMessage For="() => _modelForm.disciplinas_id" />
 
-                <MudSelect @bind-Value="_questaoForm.status" Variant="Variant.Outlined"
-                           Label="Status*" Margin="Margin.Dense" >
+                <MudSelect @bind-Value="_modelForm.status" Variant="Variant.Outlined"
+                           Label="Status*" Margin="Margin.Dense">
                     <MudSelectItem Value="@("Ativo")" />
                     <MudSelectItem Value="@("Inativo")" />
                 </MudSelect>
-                <ValidationMessage For="() => _questaoForm.status" />
+                <ValidationMessage For="() => _modelForm.status" />
+
+                <MudGrid Justify="Justify.Center" Class="my-3">
+                    <MudItem xs="4">
+                        <MudIconButton Icon="@Icons.Material.Filled.Add" OnClick="CriarAlternativa"
+                                       Color="Color.Dark" Size="Size.Medium" />
+                    </MudItem>
+                    <MudItem xs="4">
+                        <MudText Class="my-3" Typo="Typo.h6" Align="Align.Center">Alternativas</MudText>
+                    </MudItem>
+                    <MudItem xs="4">
+
+                    </MudItem>
+                </MudGrid>
+
+                @if (_modelForm.alternativas != null)
+                {
+                    @foreach (var (index, value) in _modelForm.alternativas.Select((value, index) => (index, value)))
+                    {
+                        var alternativa = _modelForm.alternativas[index];
+
+                        <MudDivider Class="my-3" />
+
+                        <MudFileUpload T="IBrowserFile" FilesChanged="@((IBrowserFile file) => { UploadFiles(file, $"alternativas[{index}].img"); })" Accept="image/*"
+                                       Disabled="_verificando">
+                            <ActivatorContent>
+                                <MudButton Variant="Variant.Outlined" Size="Size.Medium" Class="w-100 mt-1"
+                                           StartIcon="@Icons.Material.Filled.FileUpload">
+                                    Carregar Imagem
+                                </MudButton>
+                            </ActivatorContent>
+                        </MudFileUpload>
+                        <ValidationMessage For="() => alternativa.img" />
+                        @if (alternativa.img != null)
+                        {
+                            <div class="d-flex">
+                                <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                               OnClick="(() => VisualizarImagem(alternativa.img))" Disabled="_verificando" />
+                                <MudText Class="mt-3">imagem.png</MudText>
+                            </div>
+                        }
+
+                        <MudTextField T="string" @bind-Value="alternativa.texto" Variant="Variant.Outlined"
+                                      Label="Texto" Disabled="_verificando" Margin="Margin.Dense" />
+                        <ValidationMessage For="() => alternativa.texto" />
+
+                        <MudGrid Justify="Justify.Center">
+                            <MudItem xs="5">
+                                <MudSelect @bind-Value="alternativa.status" Variant="Variant.Outlined"
+                                           Label="Status*" Margin="Margin.Dense">
+                                    <MudSelectItem Value="@("Ativo")" />
+                                    <MudSelectItem Value="@("Inativo")" />
+                                </MudSelect>
+                                <ValidationMessage For="() => alternativa.status" />
+                            </MudItem>
+                            <MudItem xs="4">
+                                <MudCheckBox Class="mt-3" @bind-Value="alternativa.resposta_correta" Dense="true" Label="Resposta" />
+                            </MudItem>
+                            <MudItem xs="3">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="(() => { _modelForm.alternativas.Remove(alternativa); StateHasChanged(); })"
+                                               Color="Color.Dark" Size="Size.Medium" />
+                            </MudItem>
+                        </MudGrid>
+                    }
+                }
+
             </MudFocusTrap>
         </EditForm>
     </DialogContent>
@@ -104,23 +144,25 @@
     [CascadingParameter]
     private MudDialogInstance? _mudDialog { get; set; }
     [Parameter]
-    public Questoes? _questaoForm { get; set; }
+    public Questoes? _modelForm { get; set; }
     private Auth? _auth;
-    private EditForm? _questaoFormRef;
+    private EditContext _editContext;
+    private ValidationMessageStore _messageStore;
     private List<Disciplinas>? _listarDisciplinas;
     private string? _pesquisarDisciplina;
     private bool _carregando = false;
     private bool _verificando = false;
-    private IBrowserFile? _imgQuestao;
-    private bool _carregandoImagemQuestao = false;
 
     protected override async Task OnInitializedAsync()
     {
+        _editContext = new EditContext(_modelForm!);
+        _messageStore = new ValidationMessageStore(_editContext);
+
         _auth = await LocalStorage.GetItemAsync<Auth>("auth");
 
-        if (_questaoForm!.id > 0)
+        if (_modelForm!.id > 0)
         {
-            _pesquisarDisciplina = await BuscarDisciplina(_questaoForm!.disciplinas_id);
+            _pesquisarDisciplina = await BuscarDisciplina(_modelForm!.disciplinas_id);
         }
         _listarDisciplinas = await ListarDisciplinas(_pesquisarDisciplina!);
 
@@ -220,15 +262,11 @@
 
     private async void UploadFiles(
         IBrowserFile file,
-        string nomePropCarregando,
-        string nomePropArquivo,
         string nomePropCampo
     )
     {
         try
         {
-            SetPropriedadeValor(nomePropCarregando, true);
-
             // Limite de 100 KB
             var maxSizeInBytes = 100 * 1024;
             var targetWidth = 1024;
@@ -256,28 +294,68 @@
                 return;
             }
 
-            SetPropriedadeValor(nomePropArquivo, file);
-
             using var stream = file.OpenReadStream(maxAllowedSize: maxSizeInBytes);
             using var memoryStream = new MemoryStream();
             await stream.CopyToAsync(memoryStream);
             var base64String = Convert.ToBase64String(memoryStream.ToArray());
 
-            var propImg = _questaoForm!.GetType().GetProperty(nomePropCampo,
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            var caminho = nomePropCampo.Replace("[", ".").Replace("]", "");
+            var partes = caminho.Split('.');
 
-            if (propImg != null && propImg.CanWrite)
+            object objetoAtual = _modelForm!;
+
+            for (int i = 0; i < partes.Length - 1; i++)
             {
-                propImg.SetValue(_questaoForm, base64String);
+                var parte = partes[i];
+
+                if (int.TryParse(parte, out int index))
+                {
+                    if (objetoAtual is System.Collections.IList lista && lista.Count > index)
+                    {
+                        objetoAtual = lista[index]!;
+                    }
+                }
+                else
+                {
+                    var prop = objetoAtual.GetType().GetProperty(parte);
+                    if (prop != null)
+                    {
+                        objetoAtual = prop.GetValue(objetoAtual)!;
+                    }
+                }
             }
 
-            SetPropriedadeValor(nomePropCarregando, false);
+            var nomePropriedade = partes.Last();
+
+            var propFinal = objetoAtual.GetType().GetProperty(nomePropriedade);
+
+            if (propFinal != null && propFinal.CanWrite)
+            {
+                propFinal.SetValue(objetoAtual, base64String);
+            }
+
             StateHasChanged();
         }
         catch (Exception e)
         {
             Snack.Add("Tivemos um problema ao tentar fazer o upload da imagem!", Severity.Warning);
-            SetPropriedadeValor(nomePropCarregando, false);
+        }
+    }
+
+    public void CriarAlternativa()
+    {
+        try
+        {
+            var alternativa = new Alternativas()
+            {
+                status = "Ativo"
+            };
+            _modelForm.alternativas.Add(alternativa);
+            StateHasChanged();
+        }
+        catch (Exception e)
+        {
+            Snack.Add("Tivemos um problema ao tentar adicionar uma nova disciplina no modelo de prova!", Severity.Warning);
         }
     }
 
@@ -307,7 +385,7 @@
             _carregando = true;
             _verificando = true;
 
-            if (_questaoFormRef!.EditContext!.Validate())
+            if (_editContext!.Validate())
             {
                 await Salvar();
             }
@@ -324,6 +402,50 @@
         }
     }
 
+    private void AplicarErrosApi(Dictionary<string, List<string>> erros)
+    {
+        _messageStore.Clear();
+
+        foreach (var erro in erros)
+        {
+            var caminho = erro.Key;
+            var mensagens = erro.Value;
+
+            var partes = caminho.Split('.');
+            object objetoAtual = _modelForm!;
+
+            for (int i = 0; i < partes.Length - 1; i++)
+            {
+                var parte = partes[i];
+
+                // Se for índice numérico (lista)
+                if (int.TryParse(parte, out int index))
+                {
+                    if (objetoAtual is System.Collections.IList lista && lista.Count > index)
+                    {
+                        objetoAtual = lista[index]!;
+                    }
+                }
+                else
+                {
+                    var propInfo = objetoAtual.GetType().GetProperty(parte);
+                    if (propInfo != null)
+                    {
+                        objetoAtual = propInfo.GetValue(objetoAtual)!;
+                    }
+                }
+            }
+
+            // Última parte é a propriedade final
+            var nomePropriedade = partes.Last();
+
+            var fieldIdentifier = new FieldIdentifier(objetoAtual, nomePropriedade);
+            _messageStore.Add(fieldIdentifier, mensagens);
+        }
+
+        _editContext.NotifyValidationStateChanged();
+    }
+
     public async Task Salvar()
     {
         try
@@ -332,18 +454,18 @@
             var estudos = new Estudos();
             QuestoesResource? response;
 
-            if (_questaoForm!.id > 0)
+            if (_modelForm!.id > 0)
             {
-                response = await estudos.QuestoesAtualizar(_auth!.token!, _questaoForm!);
+                response = await estudos.QuestoesAtualizar(_auth!.token!, _modelForm!);
             }
             else
             {
-                response = await estudos.QuestoesCriar(_auth!.token!, _questaoForm!);
+                response = await estudos.QuestoesCriar(_auth!.token!, _modelForm!);
             }
 
             if (response!.status)
             {
-                _mudDialog!.Close(DialogResult.Ok<Questoes>(_questaoForm));
+                _mudDialog!.Close(DialogResult.Ok<Questoes>(_modelForm));
             }
             else
             {
@@ -354,18 +476,8 @@
 
                 if (response.erros != null)
                 {
-                    var erros = response.erros;
-                    foreach (var propriedade in erros.GetType().GetProperties())
-                    {
-                        List<string>? propErros = (List<string>)erros.GetType().GetProperty(propriedade.Name).GetValue(erros, null);
-                        if (propErros != null)
-                        {
-                            foreach (var mensagem in propErros)
-                            {
-                                Snack.Add(mensagem, Severity.Warning);
-                            }
-                        }
-                    }
+                    AplicarErrosApi(response.erros);
+                    Snack.Add("Por favor, verifique todos os campos!", Severity.Warning);
                 }
                 _verificando = false;
                 _carregando = false;

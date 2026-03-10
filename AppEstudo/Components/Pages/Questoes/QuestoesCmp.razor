@@ -209,7 +209,7 @@
                 CloseButton = true,
                 Position = DialogPosition.TopCenter
             };
-            var param = new DialogParameters { ["_questaoForm"] = new Questoes() };
+            var param = new DialogParameters { ["_modelForm"] = new Questoes() };
             var dialog = Dialog.Show<QuestoesFormCmp>("Adicionar Questão", param, options);
             var result = await dialog.Result;
             if (!result.Canceled)
@@ -237,7 +237,7 @@
                     CloseButton = true,
                     Position = DialogPosition.TopCenter
                 };
-            var param = new DialogParameters { ["_questaoForm"] = questao.Clone() };
+            var param = new DialogParameters { ["_modelForm"] = questao.Clone() };
             var dialog = Dialog.Show<QuestoesFormCmp>("Atualizar Questão", param, options);
             var result = await dialog.Result;
             if (!result.Canceled)

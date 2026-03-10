@@ -209,7 +209,7 @@
                 CloseButton = true,
                 Position = DialogPosition.TopCenter
             };
-            var param = new DialogParameters { ["_modeloProvaForm"] = new ModelosProvas() };
+            var param = new DialogParameters { ["_modelForm"] = new ModelosProvas() };
             var dialog = Dialog.Show<ModelosProvasFormCmp>("Adicionar Disciplina", param, options);
             var result = await dialog.Result;
             if (!result.Canceled)
@@ -237,7 +237,7 @@
                     CloseButton = true,
                     Position = DialogPosition.TopCenter
                 };
-            var param = new DialogParameters { ["_modeloProvaForm"] = modeloProva.Clone() };
+            var param = new DialogParameters { ["_modelForm"] = modeloProva.Clone() };
             var dialog = Dialog.Show<ModelosProvasFormCmp>("Atualizar Modelo de Prova", param, options);
             var result = await dialog.Result;
             if (!result.Canceled)

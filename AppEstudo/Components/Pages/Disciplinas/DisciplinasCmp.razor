@@ -209,7 +209,7 @@
                 CloseButton = true,
                 Position = DialogPosition.TopCenter
             };
-            var param = new DialogParameters { ["_disciplinaForm"] = new Disciplinas() };
+            var param = new DialogParameters { ["_modelForm"] = new Disciplinas() };
             var dialog = Dialog.Show<DisciplinasFormCmp>("Adicionar Disciplina", param, options);
             var result = await dialog.Result;
             if (!result.Canceled)
@@ -237,7 +237,7 @@
                     CloseButton = true,
                     Position = DialogPosition.TopCenter
                 };
-            var param = new DialogParameters { ["_disciplinaForm"] = disciplina.Clone() };
+            var param = new DialogParameters { ["_modelForm"] = disciplina.Clone() };
             var dialog = Dialog.Show<DisciplinasFormCmp>("Atualizar Disciplina", param, options);
             var result = await dialog.Result;
             if (!result.Canceled)

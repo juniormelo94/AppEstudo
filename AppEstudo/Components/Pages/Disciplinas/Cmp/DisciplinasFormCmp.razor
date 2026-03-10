@@ -12,28 +12,28 @@
 
 <MudDialog Style="max-height: 70%;">
     <DialogContent>
-        <EditForm Model="_disciplinaForm" OnValidSubmit="Salvar" @ref="_disciplinaFormRef">
+        <EditForm EditContext="_editContext">
             <DataAnnotationsValidator />
 
             <MudFocusTrap Disabled="false" DefaultFocus="DefaultFocus.FirstChild">
-                <MudTextField T="string" @bind-Value="_disciplinaForm.nome" Variant="Variant.Outlined"
+                <MudTextField T="string" @bind-Value="_modelForm.nome" Variant="Variant.Outlined"
                               Label="Nome*" Disabled="_verificando" Margin="Margin.Dense" />
-                <ValidationMessage For="() => _disciplinaForm.nome" />
+                <ValidationMessage For="() => _modelForm.nome" />
 
-                <MudTextField T="string" @bind-Value="_disciplinaForm.descricao" Variant="Variant.Outlined"
+                <MudTextField T="string" @bind-Value="_modelForm.descricao" Variant="Variant.Outlined"
                               Label="Descrição*" Disabled="_verificando" Margin="Margin.Dense" />
-                <ValidationMessage For="() => _disciplinaForm.descricao" />
+                <ValidationMessage For="() => _modelForm.descricao" />
 
-                <MudTextField T="string" @bind-Value="_disciplinaForm.abreviacao" Variant="Variant.Outlined"
+                <MudTextField T="string" @bind-Value="_modelForm.abreviacao" Variant="Variant.Outlined"
                               Label="Abreviação*" Disabled="_verificando" Margin="Margin.Dense" />
-                <ValidationMessage For="() => _disciplinaForm.abreviacao" />
+                <ValidationMessage For="() => _modelForm.abreviacao" />
 
-                <MudSelect @bind-Value="_disciplinaForm.status" Variant="Variant.Outlined"
-                           Label="Status*" Margin="Margin.Dense" >
+                <MudSelect @bind-Value="_modelForm.status" Variant="Variant.Outlined"
+                           Label="Status*" Margin="Margin.Dense">
                     <MudSelectItem Value="@("Ativo")" />
                     <MudSelectItem Value="@("Inativo")" />
                 </MudSelect>
-                <ValidationMessage For="() => _disciplinaForm.status" />
+                <ValidationMessage For="() => _modelForm.status" />
             </MudFocusTrap>
         </EditForm>
     </DialogContent>
@@ -56,11 +56,25 @@
     [CascadingParameter]
     private MudDialogInstance? _mudDialog { get; set; }
     [Parameter]
-    public Disciplinas? _disciplinaForm { get; set; }
+    public Disciplinas? _modelForm { get; set; }
     private Auth? _auth;
-    private EditForm? _disciplinaFormRef;
+    private EditContext _editContext;
+    private ValidationMessageStore _messageStore;
     private bool _carregando = false;
     private bool _verificando = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _editContext = new EditContext(_modelForm!);
+        _messageStore = new ValidationMessageStore(_editContext);
+
+
+        _auth = await LocalStorage.GetItemAsync<Auth>("auth");
+
+        _carregando = false;
+        _verificando = false;
+        StateHasChanged();
+    }
 
     private async Task ValidarDadosForm()
     {
@@ -69,7 +83,9 @@
             _carregando = true;
             _verificando = true;
 
-            if (_disciplinaFormRef!.EditContext!.Validate())
+            _messageStore.Clear();
+
+            if (_editContext!.Validate())
             {
                 await Salvar();
             }
@@ -86,6 +102,50 @@
         }
     }
 
+    private void AplicarErrosApi(Dictionary<string, List<string>> erros)
+    {
+        _messageStore.Clear();
+
+        foreach (var erro in erros)
+        {
+            var caminho = erro.Key;
+            var mensagens = erro.Value;
+
+            var partes = caminho.Split('.');
+            object objetoAtual = _modelForm!;
+
+            for (int i = 0; i < partes.Length - 1; i++)
+            {
+                var parte = partes[i];
+
+                // Se for índice numérico (lista)
+                if (int.TryParse(parte, out int index))
+                {
+                    if (objetoAtual is System.Collections.IList lista && lista.Count > index)
+                    {
+                        objetoAtual = lista[index]!;
+                    }
+                }
+                else
+                {
+                    var propInfo = objetoAtual.GetType().GetProperty(parte);
+                    if (propInfo != null)
+                    {
+                        objetoAtual = propInfo.GetValue(objetoAtual)!;
+                    }
+                }
+            }
+
+            // Última parte é a propriedade final
+            var nomePropriedade = partes.Last();
+
+            var fieldIdentifier = new FieldIdentifier(objetoAtual, nomePropriedade);
+            _messageStore.Add(fieldIdentifier, mensagens);
+        }
+
+        _editContext.NotifyValidationStateChanged();
+    }
+
     public async Task Salvar()
     {
         try
@@ -94,18 +154,18 @@
             var estudos = new Estudos();
             DisciplinasResource? response;
 
-            if (_disciplinaForm!.id > 0)
+            if (_modelForm!.id > 0)
             {
-                response = await estudos.DisciplinasAtualizar(_auth!.token!, _disciplinaForm!);
+                response = await estudos.DisciplinasAtualizar(_auth!.token!, _modelForm!);
             }
             else
             {
-                response = await estudos.DisciplinasCriar(_auth!.token!, _disciplinaForm!);
+                response = await estudos.DisciplinasCriar(_auth!.token!, _modelForm!);
             }
 
             if (response!.status)
             {
-                _mudDialog!.Close(DialogResult.Ok<Disciplinas>(_disciplinaForm));
+                _mudDialog!.Close(DialogResult.Ok<Disciplinas>(_modelForm));
             }
             else
             {
@@ -116,19 +176,10 @@
 
                 if (response.erros != null)
                 {
-                    var erros = response.erros;
-                    foreach (var propriedade in erros.GetType().GetProperties())
-                    {
-                        List<string>? propErros = (List<string>)erros.GetType().GetProperty(propriedade.Name).GetValue(erros, null);
-                        if (propErros != null)
-                        {
-                            foreach (var mensagem in propErros)
-                            {
-                                Snack.Add(mensagem, Severity.Warning);
-                            }
-                        }
-                    }
+                    AplicarErrosApi(response.erros);
+                    Snack.Add("Por favor, verifique todos os campos!", Severity.Warning);
                 }
+
                 _verificando = false;
                 _carregando = false;
             }
@@ -141,3 +192,4 @@
         }
     }
 }
+
